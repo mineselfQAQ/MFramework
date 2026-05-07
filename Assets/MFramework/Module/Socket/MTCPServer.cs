@@ -43,6 +43,7 @@ namespace MFramework.Socket
             Port = port;
             _dispatcher = dispatcher;
 
+            // TODO：直接启动？还是跟UDP的显示启动走
             Start();
         }
 

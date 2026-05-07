@@ -365,7 +365,7 @@ namespace XLua.LuaDLL
         public static byte[] lua_tobytes(IntPtr L, int index)//[-0, +0, m]
         {
             if (lua_type(L, index) == LuaTypes.LUA_TSTRING)
-            { 
+            {
                 IntPtr strlen;
                 IntPtr str = lua_tolstring(L, index, out strlen);
                 if (str != IntPtr.Zero)

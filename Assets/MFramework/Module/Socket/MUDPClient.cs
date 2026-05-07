@@ -159,6 +159,7 @@ namespace MFramework.Socket
                 var state = (ReceiveState)result.AsyncState;
                 EndPoint remote = state.Remote;
                 int length = Client.EndReceiveFrom(result, ref remote);
+                // TODO：应该需要remote检测（无连接性质）
                 if (length > 0)
                 {
                     _dataBuffer.AddBuffer(state.Buffer, length);
