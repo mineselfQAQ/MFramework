@@ -264,6 +264,8 @@ namespace MFramework
             Dictionary<string, List<string>> bundleDic = CollectBundle(BuildSetting, assetDic, dependencyDic);
             ms_CollectBundleProfiler.Stop();
 
+            ValidateBundleDependency(bundleDic, dependencyDic);
+
             // 2.4---生成Manifest文件
             ms_GenerateManifestProfiler.Start();
             GenerateManifest(assetDic, bundleDic, dependencyDic);
@@ -411,6 +413,57 @@ namespace MFramework
 
             // 转换为字符串作为唯一标识
             return string.Join("->", normalized);
+        }
+
+        /// <summary>
+        /// 根据资源依赖和资源所属Bundle，推导并检测AB包依赖循环
+        /// </summary>
+        private static void ValidateBundleDependency(Dictionary<string, List<string>> bundleDic, Dictionary<string, List<string>> dependencyDic)
+        {
+            Dictionary<string, string> assetBundleDic = new Dictionary<string, string>();
+            foreach (var pair in bundleDic)
+            {
+                string bundleName = pair.Key;
+                List<string> assets = pair.Value;
+                for (int i = 0; i < assets.Count; i++)
+                {
+                    assetBundleDic[assets[i]] = bundleName;
+                }
+            }
+
+            Dictionary<string, HashSet<string>> tempBundleDependencyDic = new Dictionary<string, HashSet<string>>();
+            foreach (var pair in dependencyDic)
+            {
+                string assetUrl = pair.Key;
+                if (!assetBundleDic.TryGetValue(assetUrl, out string bundleName)) continue;
+
+                List<string> dependencies = pair.Value;
+                for (int i = 0; i < dependencies.Count; i++)
+                {
+                    string dependencyAssetUrl = dependencies[i];
+                    if (!assetBundleDic.TryGetValue(dependencyAssetUrl, out string dependencyBundleName)) continue;
+                    if (bundleName == dependencyBundleName) continue;
+
+                    if (!tempBundleDependencyDic.TryGetValue(bundleName, out HashSet<string> bundleDependencies))
+                    {
+                        bundleDependencies = new HashSet<string>();
+                        tempBundleDependencyDic.Add(bundleName, bundleDependencies);
+                    }
+
+                    bundleDependencies.Add(dependencyBundleName);
+                }
+            }
+
+            Dictionary<string, List<string>> bundleDependencyDic = new Dictionary<string, List<string>>();
+            foreach (var pair in tempBundleDependencyDic)
+            {
+                bundleDependencyDic.Add(pair.Key, new List<string>(pair.Value));
+            }
+
+            if (HasCycle(bundleDependencyDic))
+            {
+                throw new InvalidOperationException("发生AB依赖循环，请调整资源引用或打包规则后重新构建。");
+            }
         }
 
         /// <summary>
