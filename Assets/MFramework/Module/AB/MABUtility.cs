@@ -73,12 +73,13 @@ namespace MFramework
             // 加载文件（由Unity提供）
             if (state != null && state.ABEncryptState && isABFile)
             {
-                byte[] data = AESUtlity.AESDecryptFileToStream(file);
-                if (data == null)
+                string decryptFile = AESUtlity.AESDecryptFileToCacheFile(file);
+                if (string.IsNullOrEmpty(decryptFile))
                 {
                     MLog.Default?.E($"AB加载失败：加密AB解密结果为空，file={file}");
+                    return null;
                 }
-                return AssetBundle.LoadFromMemory(data, 0);
+                return AssetBundle.LoadFromFile(decryptFile, 0, 0);
             }
             else
             {
@@ -95,12 +96,13 @@ namespace MFramework
             // 加载文件（由Unity提供）
             if (state != null && state.ABEncryptState && isABFile)
             {
-                byte[] data = AESUtlity.AESDecryptFileToStream(file);
-                if (data == null)
+                string decryptFile = AESUtlity.AESDecryptFileToCacheFile(file);
+                if (string.IsNullOrEmpty(decryptFile))
                 {
                     MLog.Default?.E($"AB异步加载失败：加密AB解密结果为空，file={file}");
+                    return null;
                 }
-                return AssetBundle.LoadFromMemoryAsync(data, 0);
+                return AssetBundle.LoadFromFileAsync(decryptFile, 0, 0);
             }
             else
             {

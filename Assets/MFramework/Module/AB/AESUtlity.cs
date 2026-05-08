@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using MFramework.Core;
 using System.IO;
 using System;
-using System.Linq;
+using System.Text;
 
 using MFramework.Util;
 namespace MFramework
@@ -35,6 +35,10 @@ namespace MFramework
             ICryptoTransform trans = AESCSP.CreateDecryptor();
 
             return AESFileToStream(trans, filePath, key, iv);
+        }
+        public static string AESDecryptFileToCacheFile(string filePath, string key = KEY, string iv = IV)
+        {
+            return AESFileToCacheFile(filePath, key, iv);
         }
 
         private static int AESFile(ICryptoTransform trans, string filePath, string outputPath, string key = KEY, string iv = IV)
@@ -77,6 +81,39 @@ namespace MFramework
             }
 
             return AESDecryptStream(filePath, trans);
+        }
+        private static string AESFileToCacheFile(string filePath, string key = KEY, string iv = IV)
+        {
+            if (!File.Exists(filePath))
+            {
+                MLog.Default?.E($"AB解密失败：输入文件不存在，file={filePath}");
+                return null;
+            }
+
+            int keyCount = key.Length;
+            int ivCount = iv.Length;
+            if (keyCount < 7 || keyCount > 16 || ivCount < 7 || ivCount > 16)
+            {
+                MLog.Default?.E($"AB解密失败：Key或IV长度不合法，keyLength={keyCount}, ivLength={ivCount}");
+                return null;
+            }
+
+            string cacheFile = GetDecryptCacheFilePath(filePath);
+            if (IsDecryptCacheValid(filePath, cacheFile))
+            {
+                return cacheFile;
+            }
+
+            CreateAESCSP(key, iv);
+            using (ICryptoTransform trans = AESCSP.CreateDecryptor())
+            {
+                if (AESDecryptToFile(filePath, cacheFile, trans) == -1)
+                {
+                    return null;
+                }
+            }
+
+            return cacheFile;
         }
 
         private static AesCryptoServiceProvider CreateAESCSP(string key, string iv)
@@ -184,6 +221,83 @@ namespace MFramework
             {
                 MLog.Default?.E($"AB解密到内存失败：file={filePath}, error={ex.Message}");
                 return null;
+            }
+        }
+        private static int AESDecryptToFile(string filePath, string outputPath, ICryptoTransform trans)
+        {
+            string tempOutputPath = $"{outputPath}.tmp";
+            try
+            {
+                MPathUtility.CreateFolderIfNotExist(tempOutputPath, true);
+
+                using (FileStream inputStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                using (FileStream outputStream = new FileStream(tempOutputPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                using (CryptoStream cryptoStream = new CryptoStream(inputStream, trans, CryptoStreamMode.Read))
+                {
+                    cryptoStream.CopyTo(outputStream);
+                }
+
+                if (File.Exists(outputPath))
+                {
+                    File.Delete(outputPath);
+                }
+
+                File.Move(tempOutputPath, outputPath);
+                File.SetLastWriteTimeUtc(outputPath, File.GetLastWriteTimeUtc(filePath));
+                return 1;
+            }
+            catch (Exception ex)
+            {
+                DeleteFileIfExists(tempOutputPath);
+
+                MLog.Default?.E($"AB解密到缓存文件失败：file={filePath}, output={outputPath}, error={ex.Message}");
+                return -1;
+            }
+        }
+
+        private static void DeleteFileIfExists(string filePath)
+        {
+            try
+            {
+                if (File.Exists(filePath))
+                {
+                    File.Delete(filePath);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static bool IsDecryptCacheValid(string filePath, string cacheFile)
+        {
+            if (!File.Exists(cacheFile)) return false;
+            if (new FileInfo(cacheFile).Length <= 0) return false;
+
+            return File.GetLastWriteTimeUtc(cacheFile) >= File.GetLastWriteTimeUtc(filePath);
+        }
+
+        private static string GetDecryptCacheFilePath(string filePath)
+        {
+            FileInfo fileInfo = new FileInfo(filePath);
+            string normalizedPath = filePath.Replace('\\', '/');
+            string fileName = Path.GetFileName(filePath);
+            string pathHash = GetPathHash(normalizedPath);
+            return $"{MPathCache.TEMPORARY_CACHE_PATH}/MFramework/ABDecrypt/{pathHash}_{fileInfo.Length}_{fileInfo.LastWriteTimeUtc.Ticks}_{fileName}";
+        }
+
+        private static string GetPathHash(string value)
+        {
+            using (SHA1 sha1 = SHA1.Create())
+            {
+                byte[] hash = sha1.ComputeHash(Encoding.UTF8.GetBytes(value));
+                StringBuilder builder = new StringBuilder(hash.Length * 2);
+                for (int i = 0; i < hash.Length; i++)
+                {
+                    builder.Append(hash[i].ToString("x2"));
+                }
+
+                return builder.ToString();
             }
         }
     }
