@@ -49,8 +49,8 @@ namespace MFramework.Socket
 
         public void SetBufferSize(int sizeKb)
         {
-            int size = sizeKb * 1024 + 128;
-            BufferSize = Mathf.Clamp(size, 1152, int.MaxValue);
+            int size = sizeKb * 1024 + TCPDataPack.HeadLength;
+            BufferSize = Mathf.Clamp(size, 1030, int.MaxValue);
         }
 
         public void SendUTF(NetSocket socket, SocketEvent type, string message, Action<NetSocket, TCPDataPack> onTrigger = null)
