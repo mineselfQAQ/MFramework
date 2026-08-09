@@ -3,8 +3,7 @@
     "rootNamespace": "",
     "references": [
         "GUID:e3dbe32cf29e76344aa078b40c08b4bc",
-        "GUID:64b93c863ce090342be0a0c02622fafa",
-        "Unity.TextMeshPro"
+        "GUID:64b93c863ce090342be0a0c02622fafa"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

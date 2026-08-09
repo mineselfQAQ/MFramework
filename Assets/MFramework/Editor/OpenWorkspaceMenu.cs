@@ -12,14 +12,14 @@ namespace MFramework.Core
     /// </summary>
     public static class OpenWorkspaceMenu
     {
-        private const string MenuPath = "MFramework/打开 MFramework.code-workspace";
-        private const string WorkspaceFileName = "MFramework.code-workspace";
+        private const string MENU_PATH = "MFramework/打开 MFramework.code-workspace";
+        private const string WORKSPACE_FILE_NAME = "MFramework.code-workspace";
 
-        [MenuItem(MenuPath, false, 1)]
+        [MenuItem(MENU_PATH, false, 1)]
         private static void OpenWorkspace()
         {
             string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-            string workspacePath = Path.Combine(projectRoot, WorkspaceFileName);
+            string workspacePath = Path.Combine(projectRoot, WORKSPACE_FILE_NAME);
 
             if (!File.Exists(workspacePath))
             {
@@ -49,11 +49,11 @@ namespace MFramework.Core
             }
         }
 
-        [MenuItem(MenuPath, true)]
+        [MenuItem(MENU_PATH, true)]
         private static bool ValidateOpenWorkspace()
         {
             string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-            string workspacePath = Path.Combine(projectRoot, WorkspaceFileName);
+            string workspacePath = Path.Combine(projectRoot, WORKSPACE_FILE_NAME);
             return File.Exists(workspacePath);
         }
     }
