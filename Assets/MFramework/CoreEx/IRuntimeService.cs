@@ -27,7 +27,7 @@ namespace MFramework.Core.CoreEx
 
     public interface IRuntimeApplicationFocusService
     {
-        void OnApplicationFocus(bool hasfocus);
+        void OnApplicationFocus(bool hasFocus);
     }
 
     public interface IRuntimeApplicationPauseService

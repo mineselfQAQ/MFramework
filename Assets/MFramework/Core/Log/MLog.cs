@@ -4,8 +4,10 @@ using System.IO;
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
+
 using MFramework.Core.CoreEx;
 using MFramework.Core.Tracker;
+
 using UnityEngine;
 
 namespace MFramework.Core
@@ -75,8 +77,8 @@ namespace MFramework.Core
             _selfLog.D("Log模块：开启");
 
 #if !UNITY_EDITOR
-            // TODO：这里的文件读写需要改进吗？
-            string path = GetRootPath();
+            Directory.CreateDirectory(MPath.LOG_DIRECTORY_PATH);
+            string path = GetLogFilePath();
             _stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
             _writer = new StreamWriter(_stream, Encoding.UTF8);
             _writer.WriteLine("==================================");
@@ -84,7 +86,7 @@ namespace MFramework.Core
             _writer.WriteLine("==================================");
 
             // 日志回调
-            Application.logMessageReceived += OnLogCallBack;
+            Application.logMessageReceived += OnLogCallback;
 #endif
         }
 
@@ -92,13 +94,15 @@ namespace MFramework.Core
         {
             // 日志回调
 #if !UNITY_EDITOR
-            Application.logMessageReceived -= OnLogCallBack;
+            Application.logMessageReceived -= OnLogCallback;
+            if (_writer == null) return;
+
             _writer.WriteLine("==================================");
             _writer.WriteLine($"===日志结束[{DateTime.Now:yyyy-MM-dd HH:mm:ss}]===");
             _writer.WriteLine("==================================");
-            string log = core.GetLog();
+            string log = core?.GetLog() ?? string.Empty;
             _writer.WriteLine(log);
-            if (core.State == CoreState.Failed)
+            if (core?.State == CoreState.Failed)
             {
                 _writer.WriteLine("发生错误!!!已中断");
             }
@@ -140,7 +144,7 @@ namespace MFramework.Core
 
         public static LogFilter GetDefaultLogFilter() => _logFilter;
 
-        private static void OnLogCallBack(string logString, string stackTrace, LogType type)
+        private static void OnLogCallback(string logString, string stackTrace, LogType type)
         {
             string time = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}";
 
@@ -168,63 +172,62 @@ namespace MFramework.Core
             _stream.Flush(true);
         }
 
-        private static string GetRootPath()
+        private static string GetLogFilePath()
         {
-            // TODO：仅测试了PC，Ios和Android应该不能用
-            return $"{MPathCache.PC_ROOT_PATH}/{FILE_NAME}";
+            return Path.Combine(MPath.LOG_DIRECTORY_PATH, FILE_NAME);
         }
 
-        #if UNITY_EDITOR
-            [UnityEditor.Callbacks.OnOpenAsset(0)]
-            public static bool OnOpenAsset(int instanceID, int line)
+#if UNITY_EDITOR
+        [UnityEditor.Callbacks.OnOpenAsset(0)]
+        public static bool OnOpenAsset(int instanceID, int line)
+        {
+            string stackTrace = GetStackTrace();
+            string fileName = nameof(LogBase);
+
+            if (!string.IsNullOrEmpty(stackTrace) && stackTrace.Contains($"{fileName}.cs"))
             {
-                string stackTrace = GetStackTrace();
-                string fileName = nameof(LogBase);
-
-                if (!string.IsNullOrEmpty(stackTrace) && stackTrace.Contains($"{fileName}.cs"))
+                var matches = Regex.Match(stackTrace, @"\(at (.+)\)", RegexOptions.IgnoreCase);
+                string pathLine = "";
+                while (matches.Success)
                 {
-                    var matches = Regex.Match(stackTrace, @"\(at (.+)\)", RegexOptions.IgnoreCase);
-                    string pathLine = "";
-                    while (matches.Success)
+                    pathLine = matches.Groups[1].Value;
+
+                    if (!pathLine.Contains($"{fileName}.cs"))
                     {
-                        pathLine = matches.Groups[1].Value;
-
-                        if (!pathLine.Contains($"{fileName}.cs"))
-                        {
-                            int splitIndex = pathLine.LastIndexOf(":");
-                            string path = pathLine.Substring(0, splitIndex);
-                            line = System.Convert.ToInt32(pathLine.Substring(splitIndex + 1));
-                            string fullPath = Application.dataPath.Substring(0, Application.dataPath.LastIndexOf("Assets"));
-                            fullPath = fullPath + path;
-                            UnityEditorInternal.InternalEditorUtility.OpenFileAtLineExternal(fullPath.Replace('/', '\\'), line);
-                            break;
-                        }
-                        matches = matches.NextMatch();
+                        int splitIndex = pathLine.LastIndexOf(":");
+                        string path = pathLine.Substring(0, splitIndex);
+                        line = System.Convert.ToInt32(pathLine.Substring(splitIndex + 1));
+                        string fullPath = Application.dataPath.Substring(0, Application.dataPath.LastIndexOf("Assets"));
+                        fullPath = fullPath + path;
+                        UnityEditorInternal.InternalEditorUtility.OpenFileAtLineExternal(fullPath.Replace('/', '\\'), line);
+                        break;
                     }
-                    return true;
+                    matches = matches.NextMatch();
                 }
-                return false;
+                return true;
             }
+            return false;
+        }
 
-            private static string GetStackTrace()
+        private static string GetStackTrace()
+        {
+            System.Type ConsoleWindowType = typeof(UnityEditor.EditorWindow).Assembly.GetType("UnityEditor.ConsoleWindow");
+            FieldInfo fieldInfo = ConsoleWindowType.GetField
+                ("ms_ConsoleWindow", BindingFlags.Static | BindingFlags.NonPublic);
+            object consoleInstance = fieldInfo.GetValue(null);
+            if (consoleInstance != null)
             {
-                System.Type ConsoleWindowType = typeof(UnityEditor.EditorWindow).Assembly.GetType("UnityEditor.ConsoleWindow");
-                FieldInfo fieldInfo = ConsoleWindowType.GetField
-                    ("ms_ConsoleWindow", BindingFlags.Static | BindingFlags.NonPublic);
-                object consoleInstance = fieldInfo.GetValue(null);
-                if (consoleInstance != null)
+                if ((object)UnityEditor.EditorWindow.focusedWindow == consoleInstance)
                 {
-                    if ((object)UnityEditor.EditorWindow.focusedWindow == consoleInstance)
-                    {
-                        fieldInfo = ConsoleWindowType.GetField
-                            ("m_ActiveText", BindingFlags.Instance | BindingFlags.NonPublic);
-                        string activeText = fieldInfo.GetValue(consoleInstance).ToString();
+                    fieldInfo = ConsoleWindowType.GetField
+                        ("m_ActiveText", BindingFlags.Instance | BindingFlags.NonPublic);
+                    string activeText = fieldInfo.GetValue(consoleInstance).ToString();
 
-                        return activeText;
-                    }
+                    return activeText;
                 }
-                return null;
             }
-    #endif
+            return null;
+        }
+#endif
     }
 }

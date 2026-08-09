@@ -1,3 +1,0 @@
-namespace MFramework.Core
-{
-}

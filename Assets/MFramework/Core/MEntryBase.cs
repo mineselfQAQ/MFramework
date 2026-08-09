@@ -1,8 +1,9 @@
 using System;
-using System.Collections.Generic;
 
 using MFramework.Core.CoreEx;
+using MFramework.Core.Internal;
 using MFramework.Core.Tracker;
+
 using UnityEngine;
 
 namespace MFramework.Core
@@ -25,20 +26,18 @@ namespace MFramework.Core
             Core.OnInitializing(OnInitializing);
             Core.OnInitialized(OnInitialized);
             Core.OnShuttingDown(OnShuttingDown);
-            Core.OnShutDown(OnShutDown);
+            Core.OnShutdown(OnShutdown);
             // 流程项注册
-            var moduleBootstrap = GetModuleBootstrap();
-            Core.AddBootstrap(new InternalBootstrap());
-            Core.AddBootstrap(moduleBootstrap);
-            foreach (var bootstrap in GetUserBootstrap())
+            Core.AddLifecycle(new InternalLifecycle());
+            Core.AddLifecycle(CreateModuleHost());
+
+            var lifecycles = ConfigureLifecycles();
+            if (lifecycles != null)
             {
-                Core.AddBootstrap(bootstrap);
-            }
-            Core.AddShutdown(new InternalShutDown());
-            Core.AddShutdown(moduleBootstrap);
-            foreach (var bootstrap in GetUserShutDown())
-            {
-                Core.AddShutdown(bootstrap);
+                foreach (var lifecycle in lifecycles)
+                {
+                    Core.AddLifecycle(lifecycle);
+                }
             }
 
             // 启动
@@ -94,9 +93,18 @@ namespace MFramework.Core
 
         protected virtual void OnApplicationQuit()
         {
-            // 终止
-            Core.Shutdown();
-            MLog.Shutdown(Core); // 主动延后，使MTrackerLog正确输出
+            try
+            {
+                Core?.Shutdown();
+            }
+            finally
+            {
+                if (Core != null)
+                {
+                    // 主动延后，使MTrackerLog正确输出。
+                    MLog.Shutdown(Core);
+                }
+            }
         }
 
         protected virtual MFrameworkCore CreateCore()
@@ -104,10 +112,10 @@ namespace MFramework.Core
             return new MCore();
         }
 
-        protected ModuleBootstrap GetModuleBootstrap()
+        protected ModuleHost CreateModuleHost()
         {
             var modules = ConfigureModules();
-            return new ModuleBootstrap(Core, modules);
+            return new ModuleHost(Core, modules);
         }
 
         /// <summary>
@@ -119,14 +127,12 @@ namespace MFramework.Core
             return Array.Empty<IModule>();
         }
 
-        protected virtual IBootstrap[] GetUserBootstrap()
+        /// <summary>
+        /// 添加由同一对象成对负责启动与关闭的框架生命周期项。
+        /// </summary>
+        protected virtual IFrameworkLifecycle[] ConfigureLifecycles()
         {
-            return Array.Empty<IBootstrap>();
-        }
-
-        protected virtual IShutdown[] GetUserShutDown()
-        {
-            return Array.Empty<IShutdown>();
+            return Array.Empty<IFrameworkLifecycle>();
         }
 
         protected virtual void OnBootstrapping(TrackerStartedEvent e) { }
@@ -134,7 +140,7 @@ namespace MFramework.Core
         protected virtual void OnInitializing(TrackerStartedEvent e) { }
         protected virtual void OnInitialized(TrackerStoppedEvent e) { }
         protected virtual void OnShuttingDown(TrackerStartedEvent e) { }
-        protected virtual void OnShutDown(TrackerStoppedEvent e) { }
+        protected virtual void OnShutdown(TrackerStoppedEvent e) { }
 
         protected virtual void OnUnityUpdate() { }
         protected virtual void OnUnityFixedUpdate() { }

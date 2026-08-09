@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.ExceptionServices;
+
 using MFramework.Core.Event;
 using MFramework.Core.Tracker;
 
@@ -13,18 +15,19 @@ namespace MFramework.Core.CoreEx
         Initializing,
         Running,
         ShuttingDown,
-        ShutDown,
+        Shutdown,
         Failed
     }
 
     /// <summary>
-    /// 框架核心
+    /// 框架核心。
     /// </summary>
     public class MFrameworkCore : IRuntimeServiceContext, IModuleContext
     {
-        private readonly List<IBootstrap> _bootstraps = new();
-        private readonly List<IShutdown> _shutdowns = new();
+        private readonly List<IFrameworkLifecycle> _lifecycles = new();
+        private readonly List<IFrameworkLifecycle> _startedLifecycles = new();
         private readonly List<IRuntimeService> _runtimeServices = new();
+        private readonly List<IRuntimeService> _initializedRuntimeServices = new();
 
         private readonly List<IRuntimeUpdateService> _runtimeUpdateServices = new();
         private readonly List<IRuntimeFixedUpdateService> _runtimeFixedUpdateServices = new();
@@ -41,13 +44,15 @@ namespace MFramework.Core.CoreEx
         private Action<TrackerStartedEvent> _onInitializing;
         private Action<TrackerStoppedEvent> _onInitialized;
         private Action<TrackerStartedEvent> _onShuttingDown;
-        private Action<TrackerStoppedEvent> _onShutDown;
+        private Action<TrackerStoppedEvent> _onShutdown;
 
         private CoreState _state = CoreState.None;
+        private bool _containerDisposed;
 
         protected MEventBus EventBus { get; } = new MEventBus();
 
         public CoreState State => _state;
+        public Exception Failure { get; private set; }
         public IDIContainer Container { get; }
         public bool IsApplicationPaused { get; private set; }
         public bool HasApplicationFocus { get; private set; } = true;
@@ -56,13 +61,13 @@ namespace MFramework.Core.CoreEx
         {
             Container = container;
 
-            // Tip：Running不设置事件，开始即OnInitialized，结束即OnShuttingDown
+            // Running不单独设置事件：OnInitialized之后即进入Running，OnShuttingDown之前即离开Running。
             EventBus.RegisterSafe<TrackerStartedEvent>(OnBootstrapping);
             EventBus.RegisterSafe<TrackerStoppedEvent>(OnBootstrapped);
             EventBus.RegisterSafe<TrackerStartedEvent>(OnInitializing);
             EventBus.RegisterSafe<TrackerStoppedEvent>(OnInitialized);
             EventBus.RegisterSafe<TrackerStartedEvent>(OnShuttingDown);
-            EventBus.RegisterSafe<TrackerStoppedEvent>(OnShutDown);
+            EventBus.RegisterSafe<TrackerStoppedEvent>(OnShutdown);
 
             _trackerEventPublisher = new TrackerEventPublisher(EventBus);
         }
@@ -72,7 +77,7 @@ namespace MFramework.Core.CoreEx
         public void OnInitializing(Action<TrackerStartedEvent> action) => _onInitializing = action;
         public void OnInitialized(Action<TrackerStoppedEvent> action) => _onInitialized = action;
         public void OnShuttingDown(Action<TrackerStartedEvent> action) => _onShuttingDown = action;
-        public void OnShutDown(Action<TrackerStoppedEvent> action) => _onShutDown = action;
+        public void OnShutdown(Action<TrackerStoppedEvent> action) => _onShutdown = action;
 
         protected virtual void OnBootstrapping(TrackerStartedEvent e)
         {
@@ -81,6 +86,7 @@ namespace MFramework.Core.CoreEx
                 _onBootstrapping?.Invoke(e);
             }
         }
+
         protected virtual void OnBootstrapped(TrackerStoppedEvent e)
         {
             if (e.Name == "BOOTSTRAP")
@@ -88,6 +94,7 @@ namespace MFramework.Core.CoreEx
                 _onBootstrapped?.Invoke(e);
             }
         }
+
         protected virtual void OnInitializing(TrackerStartedEvent e)
         {
             if (e.Name == "INITIALIZE")
@@ -95,6 +102,7 @@ namespace MFramework.Core.CoreEx
                 _onInitializing?.Invoke(e);
             }
         }
+
         protected virtual void OnInitialized(TrackerStoppedEvent e)
         {
             if (e.Name == "INITIALIZE")
@@ -102,6 +110,7 @@ namespace MFramework.Core.CoreEx
                 _onInitialized?.Invoke(e);
             }
         }
+
         protected virtual void OnShuttingDown(TrackerStartedEvent e)
         {
             if (e.Name == "SHUTDOWN")
@@ -109,11 +118,12 @@ namespace MFramework.Core.CoreEx
                 _onShuttingDown?.Invoke(e);
             }
         }
-        protected virtual void OnShutDown(TrackerStoppedEvent e)
+
+        protected virtual void OnShutdown(TrackerStoppedEvent e)
         {
             if (e.Name == "SHUTDOWN")
             {
-                _onShutDown?.Invoke(e);
+                _onShutdown?.Invoke(e);
             }
         }
 
@@ -126,20 +136,23 @@ namespace MFramework.Core.CoreEx
 
             try
             {
-                using (MTracker.StartNew(MTrackerFactory.CreateTracker(1, "BOOTSTRAP", _trackerEventPublisher, _trackerCollector)))
+                RunTrackedOperation(1, "BOOTSTRAP", () =>
                 {
-                    foreach (var bootstrap in _bootstraps)
+                    foreach (var lifecycle in _lifecycles)
                     {
-                        bootstrap.Bootstrap();
+                        lifecycle.Bootstrap();
+                        _startedLifecycles.Add(lifecycle);
                     }
-                }
+                });
 
                 _state = CoreState.Bootstrapped;
             }
-            catch
+            catch (Exception exception)
             {
-                _state = CoreState.Failed;
-                throw;
+                var failure = CleanupAfterFailure(exception, "框架启动失败");
+                if (ReferenceEquals(failure, exception)) throw;
+
+                throw failure;
             }
         }
 
@@ -147,73 +160,80 @@ namespace MFramework.Core.CoreEx
         {
             EnsureState(CoreState.Bootstrapped);
             _state = CoreState.Initializing;
+            IRuntimeService initializingService = null;
 
             try
             {
-                using (MTracker.StartNew(MTrackerFactory.CreateTracker(2, "INITIALIZE",  _trackerEventPublisher, _trackerCollector)))
+                RunTrackedOperation(2, "INITIALIZE", () =>
                 {
                     foreach (var service in _runtimeServices)
                     {
+                        initializingService = service;
                         service.Initialize();
+                        _initializedRuntimeServices.Add(service);
+                        initializingService = null;
                     }
-                }
+                });
 
                 _runningTracker = MTrackerFactory.CreateTracker(3, "RUNNING", _trackerEventPublisher, _trackerCollector);
                 _runningTracker.Start();
 
                 _state = CoreState.Running;
             }
-            catch
+            catch (Exception exception)
             {
-                _state = CoreState.Failed;
-                throw;
+                var failure = CleanupAfterFailure(exception, "框架初始化失败", initializingService);
+                if (ReferenceEquals(failure, exception)) throw;
+
+                throw failure;
             }
         }
 
         public virtual void Shutdown()
         {
-            if (_state == CoreState.None || _state == CoreState.ShutDown) return;
-            if (_state == CoreState.Failed)
+            if (_state == CoreState.None || _state == CoreState.Shutdown || _state == CoreState.Failed) return;
+            if (_state != CoreState.Bootstrapped && _state != CoreState.Running)
             {
-                StopRunningTracker();
-                return;
+                throw new CSharpFrameworkException($"非法状态转换: 当前-{_state} 需要-{CoreState.Bootstrapped}或{CoreState.Running}");
             }
 
-            EnsureState(CoreState.Running);
             _state = CoreState.ShuttingDown;
+            var cleanupExceptions = new List<Exception>();
+            MTracker shutdownTracker = null;
+
+            TryCleanup(StopRunningTracker, cleanupExceptions);
 
             try
             {
-                StopRunningTracker();
-
-                using (MTracker.StartNew(MTrackerFactory.CreateTracker(4, "SHUTDOWN", _trackerEventPublisher, _trackerCollector)))
-                {
-                    foreach (var service in _runtimeServices)
-                    {
-                        service.Shutdown();
-                    }
-                    _runtimeServices.Clear();
-                    _runtimeFixedUpdateServices.Clear();
-                    _runtimeUpdateServices.Clear();
-                    _runtimeLateUpdateServices.Clear();
-                    _runtimeApplicationFocusServices.Clear();
-                    _runtimeApplicationPauseServices.Clear();
-
-                    foreach (var shutdown in _shutdowns)
-                    {
-                        shutdown.Shutdown();
-                    }
-
-                    Container?.Dispose();
-
-                    _state = CoreState.ShutDown;
-                }
+                shutdownTracker = MTrackerFactory.CreateTracker(4, "SHUTDOWN", _trackerEventPublisher, _trackerCollector);
+                shutdownTracker.Start();
             }
-            catch
+            catch (Exception exception)
             {
-                _state = CoreState.Failed;
-                throw;
+                cleanupExceptions.Add(exception);
             }
+
+            ShutdownInitializedRuntimeServices(cleanupExceptions);
+            ShutdownLifecycles(cleanupExceptions);
+            ClearRuntimeServiceCollections();
+            DisposeContainer(cleanupExceptions);
+
+            if (shutdownTracker != null)
+            {
+                TryCleanup(shutdownTracker.Stop, cleanupExceptions);
+            }
+
+            TryCleanup(EventBus.Clear, cleanupExceptions);
+
+            if (cleanupExceptions.Count == 0)
+            {
+                _state = CoreState.Shutdown;
+                return;
+            }
+
+            Failure = new AggregateException("框架关闭失败", cleanupExceptions);
+            _state = CoreState.Failed;
+            throw Failure;
         }
 
         public virtual void FixedUpdate()
@@ -270,25 +290,11 @@ namespace MFramework.Core.CoreEx
             }
         }
 
-        private void StopRunningTracker()
+        public virtual bool Register(IRuntimeService service)
         {
-            if (_runningTracker != null)
-            {
-                _runningTracker.Stop();
-                _runningTracker = null;
-            }
-        }
+            if (service == null) throw new ArgumentNullException(nameof(service));
+            if (_runtimeServices.Contains(service)) return false;
 
-        private void EnsureState(CoreState required)
-        {
-            if (_state != required)
-            {
-                throw new CSharpFrameworkException($"非法状态转换: 当前-{_state} 需要-{required}");
-            }
-        }
-
-        public virtual void Register(IRuntimeService service)
-        {
             _runtimeServices.Add(service);
 
             if (service is IRuntimeFixedUpdateService fixedUpdateService)
@@ -312,15 +318,27 @@ namespace MFramework.Core.CoreEx
                 _runtimeApplicationFocusServices.Add(applicationFocusService);
             }
 
-            if (service is IRuntimeServiceWithContext serviceWithContext)
+            try
             {
-                serviceWithContext.BindContext(this);
+                if (service is IRuntimeServiceWithContext serviceWithContext)
+                {
+                    serviceWithContext.BindContext(this);
+                }
             }
+            catch
+            {
+                Unregister(service);
+                throw;
+            }
+
+            return true;
         }
 
-        public virtual void UnRegister(IRuntimeService service)
+        public virtual bool Unregister(IRuntimeService service)
         {
-            _runtimeServices.Remove(service);
+            if (service == null) return false;
+
+            bool removed = _runtimeServices.Remove(service);
 
             if (service is IRuntimeFixedUpdateService fixedUpdateService)
             {
@@ -342,27 +360,154 @@ namespace MFramework.Core.CoreEx
             {
                 _runtimeApplicationFocusServices.Remove(applicationFocusService);
             }
+
+            return removed;
         }
 
         #endregion
 
-        public void AddBootstrap(IBootstrap bootstrap)
+        public void AddLifecycle(IFrameworkLifecycle lifecycle)
         {
-            if (bootstrap == null) return;
+            EnsureState(CoreState.None);
+            if (lifecycle == null || _lifecycles.Contains(lifecycle)) return;
 
-            _bootstraps.Add(bootstrap);
-        }
-
-        public void AddShutdown(IShutdown shutdown)
-        {
-            if (shutdown == null) return;
-
-            _shutdowns.Add(shutdown);
+            _lifecycles.Add(lifecycle);
         }
 
         public string GetLog()
         {
             return _trackerCollector.GetLog();
+        }
+
+        private Exception CleanupAfterFailure(
+            Exception primaryException,
+            string message,
+            IRuntimeService partiallyInitializedService = null)
+        {
+            var cleanupExceptions = new List<Exception>();
+
+            TryCleanup(StopRunningTracker, cleanupExceptions);
+
+            if (partiallyInitializedService != null)
+            {
+                TryCleanup(partiallyInitializedService.Shutdown, cleanupExceptions);
+            }
+
+            ShutdownInitializedRuntimeServices(cleanupExceptions);
+            ShutdownLifecycles(cleanupExceptions);
+            ClearRuntimeServiceCollections();
+            DisposeContainer(cleanupExceptions);
+            TryCleanup(EventBus.Clear, cleanupExceptions);
+
+            _state = CoreState.Failed;
+
+            if (cleanupExceptions.Count == 0)
+            {
+                Failure = primaryException;
+                return primaryException;
+            }
+
+            cleanupExceptions.Insert(0, primaryException);
+            Failure = new AggregateException(message, cleanupExceptions);
+            return Failure;
+        }
+
+        private void ShutdownInitializedRuntimeServices(List<Exception> cleanupExceptions)
+        {
+            for (int i = _initializedRuntimeServices.Count - 1; i >= 0; i--)
+            {
+                TryCleanup(_initializedRuntimeServices[i].Shutdown, cleanupExceptions);
+            }
+
+            _initializedRuntimeServices.Clear();
+        }
+
+        private void ShutdownLifecycles(List<Exception> cleanupExceptions)
+        {
+            for (int i = _startedLifecycles.Count - 1; i >= 0; i--)
+            {
+                TryCleanup(_startedLifecycles[i].Shutdown, cleanupExceptions);
+            }
+
+            _startedLifecycles.Clear();
+            _lifecycles.Clear();
+        }
+
+        private void ClearRuntimeServiceCollections()
+        {
+            _runtimeServices.Clear();
+            _runtimeFixedUpdateServices.Clear();
+            _runtimeUpdateServices.Clear();
+            _runtimeLateUpdateServices.Clear();
+            _runtimeApplicationFocusServices.Clear();
+            _runtimeApplicationPauseServices.Clear();
+        }
+
+        private void DisposeContainer(List<Exception> cleanupExceptions)
+        {
+            if (_containerDisposed || Container == null) return;
+
+            _containerDisposed = true;
+            TryCleanup(Container.Dispose, cleanupExceptions);
+        }
+
+        private void StopRunningTracker()
+        {
+            var runningTracker = _runningTracker;
+            _runningTracker = null;
+            runningTracker?.Stop();
+        }
+
+        private void RunTrackedOperation(int id, string name, Action operation)
+        {
+            var tracker = MTrackerFactory.CreateTracker(id, name, _trackerEventPublisher, _trackerCollector);
+            Exception operationException = null;
+
+            try
+            {
+                tracker.Start();
+                operation();
+            }
+            catch (Exception exception)
+            {
+                operationException = exception;
+            }
+
+            try
+            {
+                tracker.Stop();
+            }
+            catch (Exception trackerException)
+            {
+                if (operationException == null) throw;
+
+                throw new AggregateException($"{name}失败，且Tracker关闭时发生错误", operationException, trackerException);
+            }
+
+            if (operationException != null)
+            {
+                ExceptionDispatchInfo.Capture(operationException).Throw();
+            }
+        }
+
+        private void EnsureState(CoreState required)
+        {
+            if (_state != required)
+            {
+                throw new CSharpFrameworkException($"非法状态转换: 当前-{_state} 需要-{required}");
+            }
+        }
+
+        private static void TryCleanup(Action cleanup, List<Exception> cleanupExceptions)
+        {
+            try
+            {
+                cleanup();
+            }
+            catch (Exception exception)
+            {
+                cleanupExceptions.Add(exception);
+            }
         }
     }
 }

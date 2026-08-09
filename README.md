@@ -12,8 +12,8 @@ MFramework 是面向 Unity URP 项目的模块化运行时框架基础。目前�
 
 ## 当前结构
 
-- [`Assets/MFramework/CoreEx/`](Assets/MFramework/CoreEx/)：不依赖 UnityEngine 的纯 C# 协议与核心能力。
-- [`Assets/MFramework/Core/`](Assets/MFramework/Core/)：框架入口、生命周期、模块启动、IOC、日志及 Unity 桥接。
+- [`Assets/MFramework/CoreEx/`](Assets/MFramework/CoreEx/)：不依赖 UnityEngine 的纯 C# 协议、生命周期与核心能力。
+- [`Assets/MFramework/Core/`](Assets/MFramework/Core/)：框架入口、`ModuleHost`、IOC、日志、公共 `MPath` 及 Unity 桥接。
 - [`Assets/MFramework/Module/`](Assets/MFramework/Module/)：保留运行时模块程序集边界，具体模块待重建。
 - [`Assets/MFramework/Editor/`](Assets/MFramework/Editor/)：Editor-only 工具程序集，目前保留工作区打开菜单。
 
@@ -31,7 +31,7 @@ public sealed class GameEntry : MEntryBase
 }
 ```
 
-一个项目只应保留一个 `MEntryBase` 实现。后续模块通过 `ConfigureModules()` 接入。
+一个项目只应保留一个 `MEntryBase` 实现。后续模块通过 `ConfigureModules()` 接入；需要扩展框架级启动与关闭时，通过 `ConfigureLifecycles()` 返回成对实现 `Bootstrap` 与 `Shutdown` 的 `IFrameworkLifecycle`。
 
 ## 开发与验证
 
