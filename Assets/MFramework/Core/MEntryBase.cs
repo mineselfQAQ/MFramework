@@ -15,11 +15,11 @@ namespace MFramework.Core
     [DisallowMultipleComponent]
     public abstract class MEntryBase : MonoBehaviour
     {
-        protected MCore Core;
+        protected MFrameworkCore Core { get; private set; }
 
         protected void Awake()
         {
-            Core = (MCore)CreateCore();
+            Core = CreateCore();
             // 事件注册
             Core.OnBootstrapping(OnBootstrapping);
             Core.OnBootstrapped(OnBootstrapped);
