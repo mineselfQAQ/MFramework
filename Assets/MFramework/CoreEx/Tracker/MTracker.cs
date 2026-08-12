@@ -83,6 +83,11 @@ namespace MFramework.Core.Tracker
         
         public void Stop()
         {
+            Stop(succeeded: true);
+        }
+
+        internal void Stop(bool succeeded)
+        {
             if(!_isStarted || _isCompleted) return;
             
             EndTime = DateTime.Now;
@@ -90,7 +95,7 @@ namespace MFramework.Core.Tracker
 
             try
             {
-                _publisher?.Publish(new TrackerStoppedEvent(this));
+                _publisher?.Publish(new TrackerStoppedEvent(this, succeeded));
             }
             finally
             {

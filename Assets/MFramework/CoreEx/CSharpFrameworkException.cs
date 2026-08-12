@@ -1,7 +1,9 @@
-﻿using System.Runtime.CompilerServices;
+using System;
+using System.Runtime.CompilerServices;
+
 using MFramework.Core.Internal;
 
-namespace MFramework.Core.Event
+namespace MFramework.Core.CoreEx
 {
     public class CSharpFrameworkException : FrameworkException
     {
@@ -12,7 +14,16 @@ namespace MFramework.Core.Event
             [CallerMemberName] string member = "")
             : base(Build(message, file, line, member))
         {
+        }
 
+        public CSharpFrameworkException(
+            string message,
+            Exception innerException,
+            [CallerFilePath] string file = "",
+            [CallerLineNumber] int line = 0,
+            [CallerMemberName] string member = "")
+            : base(Build(message, file, line, member), innerException)
+        {
         }
 
         private static string Build(
@@ -21,8 +32,7 @@ namespace MFramework.Core.Event
             int line,
             string member)
         {
-            var location = IntUtilEx.GetCallerLocation(file, line, member);
-
+            CallerLocation location = IntUtilEx.GetCallerLocation(file, line, member);
             return $"[E][I][{location}] {message}";
         }
     }

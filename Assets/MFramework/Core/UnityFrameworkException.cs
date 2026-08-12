@@ -1,6 +1,6 @@
+using System;
 using System.Runtime.CompilerServices;
 using MFramework.Core.CoreEx;
-using MFramework.Core.Event;
 using MFramework.Core.Internal;
 
 namespace MFramework.Core
@@ -13,6 +13,16 @@ namespace MFramework.Core
             [CallerLineNumber] int line = 0,
             [CallerMemberName] string member = "")
             : base(Build(message, file, line, member))
+        {
+        }
+
+        public UnityFrameworkException(
+            string message,
+            Exception innerException,
+            [CallerFilePath] string file = "",
+            [CallerLineNumber] int line = 0,
+            [CallerMemberName] string member = "")
+            : base(Build(message, file, line, member), innerException)
         {
         }
 

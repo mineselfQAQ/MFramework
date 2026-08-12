@@ -1,34 +1,45 @@
-using System.Diagnostics.CodeAnalysis;
+using System;
 using System.Runtime.CompilerServices;
-using MFramework.Core.Internal;
 
 namespace MFramework.Core
 {
     public interface ILog
     {
-        // 原则：
-        // 输出提示使用D()
-        // 业务错误使用W()/E()
-        // EX()只是一种便捷包装
-        
-        void D(object message, 
+        /// <summary>
+        /// 记录正常过程和调试信息。
+        /// </summary>
+        void D(
+            object message,
             [CallerFilePath] string file = "",
             [CallerLineNumber] int line = 0,
-            [CallerMemberName] string member = ""); // Debug
-        
-        void W(object message,
+            [CallerMemberName] string member = "");
+
+        /// <summary>
+        /// 记录已经恢复或降级处理的异常情况。
+        /// </summary>
+        void W(
+            object message,
             [CallerFilePath] string file = "",
             [CallerLineNumber] int line = 0,
-            [CallerMemberName] string member = ""); // Warning
-        
-        void E(object message,
+            [CallerMemberName] string member = "");
+
+        /// <summary>
+        /// 记录没有异常对象、通过明确失败值向调用方表达的操作失败。
+        /// </summary>
+        void E(
+            object message,
             [CallerFilePath] string file = "",
             [CallerLineNumber] int line = 0,
-            [CallerMemberName] string member = ""); // Error
-        
-        void EX(LogException ex, MLog.LogLevel? overrideLevel = null,
+            [CallerMemberName] string member = "");
+
+        /// <summary>
+        /// 记录当前层已经消费且不会继续向上抛出的异常。
+        /// </summary>
+        void EX(
+            Exception exception,
+            object message = null,
             [CallerFilePath] string file = "",
             [CallerLineNumber] int line = 0,
-            [CallerMemberName] string member = ""); // Exception
+            [CallerMemberName] string member = "");
     }
 }

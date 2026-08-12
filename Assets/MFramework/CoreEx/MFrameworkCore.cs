@@ -62,12 +62,12 @@ namespace MFramework.Core.CoreEx
             Container = container;
 
             // Running不单独设置事件：OnInitialized之后即进入Running，OnShuttingDown之前即离开Running。
-            EventBus.RegisterSafe<TrackerStartedEvent>(OnBootstrapping);
-            EventBus.RegisterSafe<TrackerStoppedEvent>(OnBootstrapped);
-            EventBus.RegisterSafe<TrackerStartedEvent>(OnInitializing);
-            EventBus.RegisterSafe<TrackerStoppedEvent>(OnInitialized);
-            EventBus.RegisterSafe<TrackerStartedEvent>(OnShuttingDown);
-            EventBus.RegisterSafe<TrackerStoppedEvent>(OnShutdown);
+            EventBus.Register<TrackerStartedEvent>(OnBootstrapping);
+            EventBus.Register<TrackerStoppedEvent>(OnBootstrapped);
+            EventBus.Register<TrackerStartedEvent>(OnInitializing);
+            EventBus.Register<TrackerStoppedEvent>(OnInitialized);
+            EventBus.Register<TrackerStartedEvent>(OnShuttingDown);
+            EventBus.Register<TrackerStoppedEvent>(OnShutdown);
 
             _trackerEventPublisher = new TrackerEventPublisher(EventBus);
         }
@@ -89,7 +89,7 @@ namespace MFramework.Core.CoreEx
 
         protected virtual void OnBootstrapped(TrackerStoppedEvent e)
         {
-            if (e.Name == "BOOTSTRAP")
+            if (e.Name == "BOOTSTRAP" && e.Succeeded)
             {
                 _onBootstrapped?.Invoke(e);
             }
@@ -105,7 +105,7 @@ namespace MFramework.Core.CoreEx
 
         protected virtual void OnInitialized(TrackerStoppedEvent e)
         {
-            if (e.Name == "INITIALIZE")
+            if (e.Name == "INITIALIZE" && e.Succeeded)
             {
                 _onInitialized?.Invoke(e);
             }
@@ -121,7 +121,7 @@ namespace MFramework.Core.CoreEx
 
         protected virtual void OnShutdown(TrackerStoppedEvent e)
         {
-            if (e.Name == "SHUTDOWN")
+            if (e.Name == "SHUTDOWN" && e.Succeeded)
             {
                 _onShutdown?.Invoke(e);
             }
@@ -220,7 +220,8 @@ namespace MFramework.Core.CoreEx
 
             if (shutdownTracker != null)
             {
-                TryCleanup(shutdownTracker.Stop, cleanupExceptions);
+                bool shutdownSucceeded = cleanupExceptions.Count == 0;
+                TryCleanup(() => shutdownTracker.Stop(shutdownSucceeded), cleanupExceptions);
             }
 
             TryCleanup(EventBus.Clear, cleanupExceptions);
@@ -475,7 +476,7 @@ namespace MFramework.Core.CoreEx
 
             try
             {
-                tracker.Stop();
+                tracker.Stop(operationException == null);
             }
             catch (Exception trackerException)
             {

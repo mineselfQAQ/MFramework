@@ -24,6 +24,8 @@ namespace MFramework.Core.Tracker
     public class TrackerStoppedEvent : ITrackerEvent
     {
         public string Name { get; }
+
+        public bool Succeeded { get; }
         
         public DateTime StartTime { get; }
         
@@ -31,9 +33,10 @@ namespace MFramework.Core.Tracker
         
         public TimeSpan Duration { get; }
             
-        public TrackerStoppedEvent(MTracker tracker)
+        internal TrackerStoppedEvent(MTracker tracker, bool succeeded)
         {
             Name = tracker.Name;
+            Succeeded = succeeded;
             StartTime = tracker.StartTime;
             EndTime = tracker.EndTime;
             Duration = tracker.Duration;

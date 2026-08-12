@@ -78,8 +78,6 @@ namespace MFramework.Core.IOC
 
     public class MDIContainer : IDIContainer
     {
-        private static readonly ILog _log = new InternalLog(nameof(MDIContainer));
-
         private Dictionary<Key, object> _instances;
         private Dictionary<Key, object> _scopedInstances = new Dictionary<Key, object>();
         private Dictionary<Key, Binding> _bindings; // 子container没有_bindings
@@ -271,8 +269,8 @@ namespace MFramework.Core.IOC
 
             if (constructors.Length == 0)
             {
-                _log.W($"无可用public构造：{targetType}");
-                return null;
+                throw new UnityFrameworkException(
+                    $"类型没有可用的 public 构造函数：{targetType}");
             }
 
             // 取最多的那个构造函数

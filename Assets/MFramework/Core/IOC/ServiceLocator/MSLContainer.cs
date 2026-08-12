@@ -14,27 +14,33 @@ namespace MFramework.Core.IOC
             Transient, // 瞬态
         }
         
-        private static readonly ILog _log = new InternalLog(nameof(MSLContainer));
-        
         private readonly Dictionary<Type, object> _factoryDic = new Dictionary<Type, object>(); // Key-Type Value-IFactory<T>
         
         public void RegisterTransient<T>(T instance)
         {
+            if (instance is null) throw new ArgumentNullException(nameof(instance));
+
             Register<T>(new Factory<T>(() => instance, SLMode.Transient));
         }
         
         public void RegisterTransient<T>(Func<T> factory)
         {
+            if (factory == null) throw new ArgumentNullException(nameof(factory));
+
             Register<T>(new Factory<T>(factory, SLMode.Transient));
         }
         
         public void RegisterSingleton<T>(T instance)
         {
+            if (instance is null) throw new ArgumentNullException(nameof(instance));
+
             Register<T>(new Factory<T>(() => instance, SLMode.Singleton));
         }
         
         public void RegisterSingleton<T>(Func<T> factory)
         {
+            if (factory == null) throw new ArgumentNullException(nameof(factory));
+
             Register<T>(new Factory<T>(factory, SLMode.Singleton));
         }
 
@@ -45,7 +51,8 @@ namespace MFramework.Core.IOC
                 IFactory<T> factory = (IFactory<T>)obj;
                 return factory.Create();
             }
-            return default;
+
+            throw new UnityFrameworkException($"类型未注册：{typeof(T)}");
         }
 
         public bool IsRegistered<T>()
@@ -81,16 +88,9 @@ namespace MFramework.Core.IOC
 
         private void Register<T>(IFactory<T> factory)
         {
-            if (factory == null)
-            {
-                _log.EX(LogException.NullArgument);
-                return;
-            }
-            
             if (_factoryDic.ContainsKey(typeof(T)))
             {
-                _log.W("已注册");
-                return;
+                throw new UnityFrameworkException($"类型已注册：{typeof(T)}");
             }
 
             _factoryDic[typeof(T)] = factory;
@@ -113,9 +113,16 @@ namespace MFramework.Core.IOC
 
             public T Create()
             {
-                return Mode == SLMode.Singleton
+                T instance = Mode == SLMode.Singleton
                     ? _lazy.Value
                     : _creator();
+
+                if (instance is null)
+                {
+                    throw new UnityFrameworkException($"类型创建失败：{typeof(T)}");
+                }
+
+                return instance;
             }
 
             object IFactory.Create() => Create();

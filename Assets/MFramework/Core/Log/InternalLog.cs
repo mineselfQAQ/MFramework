@@ -10,9 +10,9 @@ namespace MFramework.Core
     /// </summary>
     public class InternalLog : LogBase
     {
-        public InternalLog(string name) : base(name) { }
+        public InternalLog() { }
         
-        public InternalLog(string name, MLog.LogFilter logFilter) : base(name, logFilter) { }
+        public InternalLog(MLog.LogFilter logFilter) : base(logFilter) { }
 
         protected override string SrcName => IntConsts.InternalName;
     }

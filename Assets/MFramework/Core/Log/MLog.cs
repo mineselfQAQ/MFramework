@@ -20,17 +20,17 @@ namespace MFramework.Core
         public enum LogFilter : byte
         {
             /// <summary>
-            /// 记录：Error Warning Debug
+            /// 记录：Exception Error Warning Debug
             /// </summary>
             Debug, // 默认值
 
             /// <summary>
-            /// 记录：Error Warning
+            /// 记录：Exception Error Warning
             /// </summary>
             Warning,
 
             /// <summary>
-            /// 记录：Error
+            /// 记录：Exception Error
             /// </summary>
             Error,
 
@@ -46,6 +46,7 @@ namespace MFramework.Core
             Error, // 默认值
             Warning,
             Debug,
+            Exception,
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -55,10 +56,10 @@ namespace MFramework.Core
 #endif
 
         private static ILog _default;
-        public static ILog Default => _default ??= new UserLog("Default");
+        public static ILog Default => _default ??= new UserLog();
         private static ILog _selfLog;
 
-        private static readonly Dictionary<string, UserLog> _uLogDic = new Dictionary<string, UserLog>();
+        private static readonly Dictionary<Type, UserLog> _userLogs = new Dictionary<Type, UserLog>();
 
         private static LogFilter _logFilter;
 
@@ -66,77 +67,117 @@ namespace MFramework.Core
         private static StreamWriter _writer;
 
         private static LogType? _lastLogType;
+        private static bool _isBootstrapped;
 
         private const string FILE_NAME = "log.txt";
 
         public static void Bootstrap()
         {
-            _default = Default;
-            _selfLog = new InternalLog(nameof(MLog));
+            if (_isBootstrapped) return;
 
-            _selfLog.D("Log模块：开启");
+            _default = Default;
+            _selfLog = new InternalLog();
+            _lastLogType = null;
 
 #if !UNITY_EDITOR
-            Directory.CreateDirectory(MPath.LOG_DIRECTORY_PATH);
-            string path = GetLogFilePath();
-            _stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
-            _writer = new StreamWriter(_stream, Encoding.UTF8);
-            _writer.WriteLine("==================================");
-            _writer.WriteLine($"===日志开始[{DateTime.Now:yyyy-MM-dd HH:mm:ss}]===");
-            _writer.WriteLine("==================================");
+            try
+            {
+                Directory.CreateDirectory(MPath.LOG_DIRECTORY_PATH);
+                string path = GetLogFilePath();
+                _stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
+                var writer = new StreamWriter(_stream, Encoding.UTF8);
+                _writer = writer;
+                _writer.WriteLine("==================================");
+                _writer.WriteLine($"===日志开始[{DateTime.Now:yyyy-MM-dd HH:mm:ss}]===");
+                _writer.WriteLine("==================================");
 
-            // 日志回调
-            Application.logMessageReceived += OnLogCallback;
+                Application.logMessageReceived += OnLogCallback;
+            }
+            catch
+            {
+                Application.logMessageReceived -= OnLogCallback;
+                StreamWriter writer = _writer;
+                _writer = null;
+                _stream = null;
+                writer?.Dispose();
+                throw;
+            }
 #endif
+
+            _isBootstrapped = true;
+            _selfLog.D("Log模块：开启");
         }
 
         public static void Shutdown(MFrameworkCore core)
         {
-            // 日志回调
-#if !UNITY_EDITOR
-            Application.logMessageReceived -= OnLogCallback;
-            if (_writer == null) return;
+            if (!_isBootstrapped) return;
 
-            _writer.WriteLine("==================================");
-            _writer.WriteLine($"===日志结束[{DateTime.Now:yyyy-MM-dd HH:mm:ss}]===");
-            _writer.WriteLine("==================================");
-            string log = core?.GetLog() ?? string.Empty;
-            _writer.WriteLine(log);
-            if (core?.State == CoreState.Failed)
+            try
             {
-                _writer.WriteLine("发生错误!!!已中断");
-            }
-            _selfLog.D($"程序退出  {typeof(TrackerCollector)}统计情况：\n{log}");
-            _writer.Flush();
-            _writer.Close();
-            _writer = null;
-            _stream = null;
+#if !UNITY_EDITOR
+                Application.logMessageReceived -= OnLogCallback;
+                if (_writer != null)
+                {
+                    _writer.WriteLine("==================================");
+                    _writer.WriteLine($"===日志结束[{DateTime.Now:yyyy-MM-dd HH:mm:ss}]===");
+                    _writer.WriteLine("==================================");
+
+                    string log = core?.GetLog() ?? string.Empty;
+                    _writer.WriteLine(log);
+                    if (core?.Failure != null)
+                    {
+                        _writer.WriteLine("框架失败：");
+                        _writer.WriteLine(core.Failure);
+                    }
+
+                    _selfLog?.D($"程序退出  {typeof(TrackerCollector)}统计情况：\n{log}");
+                    _writer.Flush();
+                    _stream?.Flush(flushToDisk: true);
+                }
 #endif
+            }
+            finally
+            {
+                try
+                {
+#if !UNITY_EDITOR
+                    StreamWriter writer = _writer;
+                    _writer = null;
+                    _stream = null;
+                    writer?.Dispose();
+#endif
+                }
+                finally
+                {
+                    _lastLogType = null;
+                    _isBootstrapped = false;
+                }
+            }
         }
 
         public static UserLog Create<T>()
         {
-            string name = typeof(T).FullName;
-            return GetOrCreateULog(name);
+            return GetOrCreateUserLog(typeof(T));
         }
 
         public static UserLog Create<T>(LogFilter filter)
         {
-            string name = typeof(T).FullName;
-            return GetOrCreateULog(name, filter);
+            return GetOrCreateUserLog(typeof(T), filter);
         }
 
-        private static UserLog GetOrCreateULog(string name, LogFilter? filter = null)
+        private static UserLog GetOrCreateUserLog(Type type, LogFilter? filter = null)
         {
-            if (_uLogDic.TryGetValue(name, out UserLog log))
+            if (_userLogs.TryGetValue(type, out UserLog log))
             {
                 return log;
             }
 
-            if (filter == null) _uLogDic.Add(name, new UserLog(name));
-            else _uLogDic.Add(name, new UserLog(name, filter.Value));
+            UserLog newLog = filter == null
+                ? new UserLog()
+                : new UserLog(filter.Value);
 
-            return _uLogDic[name];
+            _userLogs.Add(type, newLog);
+            return newLog;
         }
 
         // 仅应该调用一次
@@ -168,8 +209,11 @@ namespace MFramework.Core
 
             _lastLogType = type;
 
-            _writer.Flush();
-            _stream.Flush(true);
+            if (isError)
+            {
+                _writer.Flush();
+                _stream.Flush(flushToDisk: true);
+            }
         }
 
         private static string GetLogFilePath()

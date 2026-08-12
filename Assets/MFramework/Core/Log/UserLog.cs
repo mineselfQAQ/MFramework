@@ -1,4 +1,3 @@
-using System;
 using MFramework.Core.Internal;
 
 namespace MFramework.Core
@@ -8,9 +7,9 @@ namespace MFramework.Core
     /// </summary>
     public class UserLog : LogBase
     {
-        public UserLog(string name) : base(name) { }
+        public UserLog() { }
         
-        public UserLog(string name, MLog.LogFilter logFilter) : base(name, logFilter) { }
+        public UserLog(MLog.LogFilter logFilter) : base(logFilter) { }
 
         protected override string SrcName => IntConsts.UserName;
     }
