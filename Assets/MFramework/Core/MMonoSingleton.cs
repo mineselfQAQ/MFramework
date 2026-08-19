@@ -41,7 +41,9 @@ namespace MFramework.Core
         {
             if (_instance != null && _instance != this)
             {
-                MLog.Default?.W($"{typeof(T).Name} 已存在实例，销毁重复对象：{name}");
+                MLog.Default?.W(
+                    $"单例创建错误：reason=\"实例已存在\", handling=\"销毁重复实例\", " +
+                    $"type=\"{typeof(T).FullName}\", name=\"{name}\"");
                 Destroy(gameObject);
                 return;
             }

@@ -6,7 +6,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 
 using MFramework.Core.CoreEx;
-using MFramework.Core.Tracker;
 
 using UnityEngine;
 
@@ -20,17 +19,17 @@ namespace MFramework.Core
         public enum LogFilter : byte
         {
             /// <summary>
-            /// 记录：Exception Error Warning Debug
+            /// 记录：异常、错误、警告、调试
             /// </summary>
             Debug, // 默认值
 
             /// <summary>
-            /// 记录：Exception Error Warning
+            /// 记录：异常、错误、警告
             /// </summary>
             Warning,
 
             /// <summary>
-            /// 记录：Exception Error
+            /// 记录：异常、错误
             /// </summary>
             Error,
 
@@ -105,7 +104,7 @@ namespace MFramework.Core
 #endif
 
             _isBootstrapped = true;
-            _selfLog.D("Log模块：开启");
+            _selfLog.D("日志模块开启");
         }
 
         public static void Shutdown(MFrameworkCore core)
@@ -129,8 +128,6 @@ namespace MFramework.Core
                         _writer.WriteLine("框架失败：");
                         _writer.WriteLine(core.Failure);
                     }
-
-                    _selfLog?.D($"程序退出  {typeof(TrackerCollector)}统计情况：\n{log}");
                     _writer.Flush();
                     _stream?.Flush(flushToDisk: true);
                 }

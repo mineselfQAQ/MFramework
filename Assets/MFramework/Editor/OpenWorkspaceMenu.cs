@@ -41,7 +41,10 @@ namespace MFramework.Core
             }
             catch (Exception exception)
             {
-                UnityEngine.Debug.LogError($"打开工作区失败：{workspacePath}\n{exception}");
+                UnityEngine.Debug.LogException(
+                    new InvalidOperationException(
+                        $"工作区打开异常：handling=\"取消本次操作\", path=\"{workspacePath}\"",
+                        exception));
                 EditorUtility.DisplayDialog(
                     "打开工作区失败",
                     "系统没有正确关联 .code-workspace 文件，或 VS Code 未安装完成。",
