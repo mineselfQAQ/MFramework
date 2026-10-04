@@ -8,8 +8,10 @@ namespace MFramework.Core.IOC
 
     public interface ISLContainerRegistry
     {
-        void RegisterTransient<T>(T instance);
-        void RegisterTransient<T>(Func<T> factory);
+        /// <summary>
+        /// 每次调用 Resolve 时执行工厂；容器不缓存返回值，也不保证返回新的对象实例。
+        /// </summary>
+        void RegisterFactory<T>(Func<T> factory);
         void RegisterSingleton<T>(T instance);
         void RegisterSingleton<T>(Func<T> factory);
     }
@@ -22,7 +24,7 @@ namespace MFramework.Core.IOC
     public interface ISLContainerChecker
     {
         bool IsRegistered<T>();
-        bool IsTransient<T>();
+        bool IsFactory<T>();
         bool IsInstance<T>();
     }
 }

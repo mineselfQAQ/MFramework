@@ -11,23 +11,16 @@ namespace MFramework.Core.IOC
         private enum SLMode
         {
             Singleton, // 单例
-            Transient, // 瞬态
+            Factory, // 每次解析调用工厂，不缓存结果
         }
         
         private readonly Dictionary<Type, object> _factoryDic = new Dictionary<Type, object>(); // Key-Type Value-IFactory<T>
         
-        public void RegisterTransient<T>(T instance)
-        {
-            if (instance is null) throw new ArgumentNullException(nameof(instance));
-
-            Register<T>(new Factory<T>(() => instance, SLMode.Transient));
-        }
-        
-        public void RegisterTransient<T>(Func<T> factory)
+        public void RegisterFactory<T>(Func<T> factory)
         {
             if (factory == null) throw new ArgumentNullException(nameof(factory));
 
-            Register<T>(new Factory<T>(factory, SLMode.Transient));
+            Register<T>(new Factory<T>(factory, SLMode.Factory));
         }
         
         public void RegisterSingleton<T>(T instance)
@@ -60,12 +53,12 @@ namespace MFramework.Core.IOC
             return _factoryDic.ContainsKey(typeof(T));
         }
 
-        public bool IsTransient<T>()
+        public bool IsFactory<T>()
         {
             if (_factoryDic.TryGetValue(typeof(T), out object obj))
             {
                 IFactory<T> factory = (IFactory<T>)obj;
-                if(factory.Mode == SLMode.Transient)
+                if(factory.Mode == SLMode.Factory)
                 {
                     return true;
                 }
