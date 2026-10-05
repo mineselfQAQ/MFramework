@@ -6,7 +6,7 @@ namespace MFramework.Core.IOC
     /// <summary>
     /// IOC 服务定位器的基础实现。
     /// </summary>
-    public class MSLContainer : ISLContainer, ISLContainerChecker
+    public class MSLContainer : ISLContainer
     {
         private enum SLMode
         {
@@ -57,34 +57,6 @@ namespace MFramework.Core.IOC
         {
             ThrowIfDisposed();
             return _factoryDic.ContainsKey(typeof(T));
-        }
-
-        public bool IsFactory<T>()
-        {
-            ThrowIfDisposed();
-            if (_factoryDic.TryGetValue(typeof(T), out object obj))
-            {
-                IFactory<T> factory = (IFactory<T>)obj;
-                if(factory.Mode == SLMode.Factory)
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-        
-        public bool IsInstance<T>()
-        {
-            ThrowIfDisposed();
-            if (_factoryDic.TryGetValue(typeof(T), out object obj))
-            {
-                IFactory<T> factory = (IFactory<T>)obj;
-                if(factory.Mode == SLMode.Singleton)
-                {
-                    return true;
-                }
-            }
-            return false;
         }
 
         public void Dispose()

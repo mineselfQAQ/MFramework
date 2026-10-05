@@ -2,7 +2,7 @@ using System;
 
 namespace MFramework.Core.IOC
 {
-    public interface ISLContainer : ISLContainerRegistry, ISLContainerProvider, IDisposable
+    public interface ISLContainer : ISLContainerRegistry, ISLContainerProvider, ISLContainerChecker, IDisposable
     {
     }
 
@@ -31,8 +31,9 @@ namespace MFramework.Core.IOC
 
     public interface ISLContainerChecker
     {
+        /// <summary>
+        /// 检查指定服务类型是否已注册，不触发解析或实例创建。
+        /// </summary>
         bool IsRegistered<T>();
-        bool IsFactory<T>();
-        bool IsInstance<T>();
     }
 }
