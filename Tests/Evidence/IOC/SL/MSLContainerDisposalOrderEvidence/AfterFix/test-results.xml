@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-07 09:59:32Z" end-time="2026-10-07 09:59:32Z" duration="0.0401101">
+  <test-suite type="TestSuite" id="1000" name="MFrameworkSLDisposalOrderFixTest" fullname="MFrameworkSLDisposalOrderFixTest" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-10-07 09:59:32Z" end-time="2026-10-07 09:59:32Z" duration="0.040110" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1005" name="MFramework.Tests.Editor.dll" fullname="REDACTED_PATH/Library/ScriptAssemblies/MFramework.Tests.Editor.dll" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-10-07 09:59:32Z" end-time="2026-10-07 09:59:32Z" duration="0.031691" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="36920" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1006" name="MFramework" fullname="MFramework" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-10-07 09:59:32Z" end-time="2026-10-07 09:59:32Z" duration="0.029856" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1007" name="Tests" fullname="MFramework.Tests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-10-07 09:59:32Z" end-time="2026-10-07 09:59:32Z" duration="0.029606" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1008" name="ServiceLocator" fullname="MFramework.Tests.ServiceLocator" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-10-07 09:59:32Z" end-time="2026-10-07 09:59:32Z" duration="0.029373" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1001" name="MSLContainerDisposalOrderTests" fullname="MFramework.Tests.ServiceLocator.MSLContainerDisposalOrderTests" classname="MFramework.Tests.ServiceLocator.MSLContainerDisposalOrderTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-10-07 09:59:32Z" end-time="2026-10-07 09:59:32Z" duration="0.028747" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="ParameterizedMethod" id="1004" name="Dispose_ReleasesDependentSingletonBeforeItsDependency" fullname="MFramework.Tests.ServiceLocator.MSLContainerDisposalOrderTests.Dispose_ReleasesDependentSingletonBeforeItsDependency" classname="MFramework.Tests.ServiceLocator.MSLContainerDisposalOrderTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-10-07 09:59:32Z" end-time="2026-10-07 09:59:32Z" duration="0.024972" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1002" name="Dispose_ReleasesDependentSingletonBeforeItsDependency(True)" fullname="MFramework.Tests.ServiceLocator.MSLContainerDisposalOrderTests.Dispose_ReleasesDependentSingletonBeforeItsDependency(True)" methodname="Dispose_ReleasesDependentSingletonBeforeItsDependency" classname="MFramework.Tests.ServiceLocator.MSLContainerDisposalOrderTests" runstate="Runnable" seed="2012659283" result="Passed" start-time="2026-10-07 09:59:32Z" end-time="2026-10-07 09:59:32Z" duration="0.016231" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1003" name="Dispose_ReleasesDependentSingletonBeforeItsDependency(False)" fullname="MFramework.Tests.ServiceLocator.MSLContainerDisposalOrderTests.Dispose_ReleasesDependentSingletonBeforeItsDependency(False)" methodname="Dispose_ReleasesDependentSingletonBeforeItsDependency" classname="MFramework.Tests.ServiceLocator.MSLContainerDisposalOrderTests" runstate="Runnable" seed="1899299050" result="Passed" start-time="2026-10-07 09:59:32Z" end-time="2026-10-07 09:59:32Z" duration="0.000468" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[Saving results to: REDACTED_PATH/test-results.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

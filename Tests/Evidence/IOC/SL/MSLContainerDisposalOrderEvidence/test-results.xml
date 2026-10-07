@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Failed(Child)" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-07 09:12:59Z" end-time="2026-10-07 09:12:59Z" duration="0.0323856">
+  <test-suite type="TestSuite" id="1000" name="MFrameworkSLDisposalOrderTest" fullname="MFrameworkSLDisposalOrderTest" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-10-07 09:12:59Z" end-time="2026-10-07 09:12:59Z" duration="0.032386" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1003" name="MFramework.Tests.Editor.dll" fullname="REDACTED_PATH/Library/ScriptAssemblies/MFramework.Tests.Editor.dll" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-10-07 09:12:59Z" end-time="2026-10-07 09:12:59Z" duration="0.024283" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="36700" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1004" name="MFramework" fullname="MFramework" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-10-07 09:12:59Z" end-time="2026-10-07 09:12:59Z" duration="0.023720" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1005" name="Tests" fullname="MFramework.Tests" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-10-07 09:12:59Z" end-time="2026-10-07 09:12:59Z" duration="0.023383" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1006" name="ServiceLocator" fullname="MFramework.Tests.ServiceLocator" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-10-07 09:12:59Z" end-time="2026-10-07 09:12:59Z" duration="0.023033" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestFixture" id="1001" name="MSLContainerDisposalOrderTests" fullname="MFramework.Tests.ServiceLocator.MSLContainerDisposalOrderTests" classname="MFramework.Tests.ServiceLocator.MSLContainerDisposalOrderTests" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-10-07 09:12:59Z" end-time="2026-10-07 09:12:59Z" duration="0.021992" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-case id="1002" name="Dispose_ReleasesDependentSingletonBeforeItsDependency" fullname="MFramework.Tests.ServiceLocator.MSLContainerDisposalOrderTests.Dispose_ReleasesDependentSingletonBeforeItsDependency" methodname="Dispose_ReleasesDependentSingletonBeforeItsDependency" classname="MFramework.Tests.ServiceLocator.MSLContainerDisposalOrderTests" runstate="Runnable" seed="68481684" result="Failed" start-time="2026-10-07 09:12:59Z" end-time="2026-10-07 09:12:59Z" duration="0.012968" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <failure>
+                  <message><![CDATA[  Expected: False
+  But was:  True
+]]></message>
+                  <stack-trace><![CDATA[at MFramework.Tests.ServiceLocator.MSLContainerDisposalOrderTests.Dispose_ReleasesDependentSingletonBeforeItsDependency () [0x0008e] in REDACTED_PATH/Assets/Tests/ServiceLocator/MSLContainerDisposalOrderTests.cs:34
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[Saving results to: REDACTED_PATH/test-results.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

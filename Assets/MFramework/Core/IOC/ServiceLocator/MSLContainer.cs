@@ -14,7 +14,8 @@ namespace MFramework.Core.IOC
             Factory, // 每次解析调用工厂，不缓存结果
         }
         
-        private readonly Dictionary<Type, object> _factoryDic = new Dictionary<Type, object>(); // 键为服务类型，值为对应的工厂。
+        private readonly Dictionary<Type, IFactory> _factoryDic = new Dictionary<Type, IFactory>(); // 键为服务类型，值为对应的工厂。
+        private readonly List<IFactory> _createdSingletonFactories = new List<IFactory>();
         private bool _disposed;
         
         public void RegisterFactory<T>(Func<T> factory)
@@ -22,7 +23,7 @@ namespace MFramework.Core.IOC
             ThrowIfDisposed();
             if (factory == null) throw new ArgumentNullException(nameof(factory));
 
-            Register<T>(new Factory<T>(factory, SLMode.Factory, false));
+            Register<T>(new Factory<T>(factory, SLMode.Factory, containerOwnsInstance: false));
         }
         
         public void RegisterSingleton<T>(T instance)
@@ -30,7 +31,7 @@ namespace MFramework.Core.IOC
             ThrowIfDisposed();
             if (instance is null) throw new ArgumentNullException(nameof(instance));
 
-            Register<T>(new Factory<T>(() => instance, SLMode.Singleton, false));
+            Register<T>(new Factory<T>(() => instance, SLMode.Singleton, containerOwnsInstance: false));
         }
         
         public void RegisterSingleton<T>(Func<T> factory)
@@ -38,16 +39,22 @@ namespace MFramework.Core.IOC
             ThrowIfDisposed();
             if (factory == null) throw new ArgumentNullException(nameof(factory));
 
-            Register<T>(new Factory<T>(factory, SLMode.Singleton, true));
+            Register<T>(new Factory<T>(factory, SLMode.Singleton, containerOwnsInstance: true));
         }
 
         public T Resolve<T>()
         {
             ThrowIfDisposed();
-            if (_factoryDic.TryGetValue(typeof(T), out object obj))
+            if (_factoryDic.TryGetValue(typeof(T), out IFactory registeredFactory))
             {
-                IFactory<T> factory = (IFactory<T>)obj;
-                return factory.Create();
+                IFactory<T> factory = (IFactory<T>)registeredFactory;
+                T instance = factory.Create();
+                if (factory.ShouldTrackForDisposal && factory.TryMarkTrackedForDisposal())
+                {
+                    _createdSingletonFactories.Add(factory);
+                }
+
+                return instance;
             }
 
             throw new UnityFrameworkException($"类型未注册：{typeof(T)}");
@@ -67,11 +74,11 @@ namespace MFramework.Core.IOC
             _disposed = true;
 
             List<Exception> exceptions = null;
-            foreach (object registeredFactory in _factoryDic.Values)
+            for (int i = _createdSingletonFactories.Count - 1; i >= 0; i--)
             {
                 try
                 {
-                    ((IFactory)registeredFactory).Dispose();
+                    _createdSingletonFactories[i].Dispose();
                 }
                 catch (Exception exception)
                 {
@@ -81,6 +88,7 @@ namespace MFramework.Core.IOC
             }
 
             _factoryDic.Clear();
+            _createdSingletonFactories.Clear();
 
             if (exceptions != null)
             {
@@ -107,15 +115,17 @@ namespace MFramework.Core.IOC
         {
             private readonly Func<T> _creator;
             private readonly Lazy<T> _lazy;
-            private readonly bool _ownsSingleton;
+            private readonly bool _containerOwnsInstance;
+            private bool _tracked;
             private bool _disposed;
 
             public SLMode Mode { get; }
+            public bool ShouldTrackForDisposal => _containerOwnsInstance;
 
-            public Factory(Func<T> creator, SLMode mode, bool ownsSingleton)
+            public Factory(Func<T> creator, SLMode mode, bool containerOwnsInstance)
             {
                 Mode = mode;
-                _ownsSingleton = ownsSingleton;
+                _containerOwnsInstance = containerOwnsInstance;
 
                 if (mode == SLMode.Singleton) _lazy = new Lazy<T>(creator);
                 else _creator = creator;
@@ -137,13 +147,20 @@ namespace MFramework.Core.IOC
 
             object IFactory.Create() => Create();
 
+            public bool TryMarkTrackedForDisposal()
+            {
+                if (!ShouldTrackForDisposal || _tracked) return false;
+
+                _tracked = true;
+                return true;
+            }
+
             public void Dispose()
             {
                 if (_disposed) return;
                 _disposed = true;
 
-                if (_ownsSingleton &&
-                    Mode == SLMode.Singleton &&
+                if (_containerOwnsInstance &&
                     _lazy.IsValueCreated &&
                     _lazy.Value is IDisposable disposable)
                 {
@@ -156,6 +173,8 @@ namespace MFramework.Core.IOC
         {
             object Create();
             SLMode Mode { get; }
+            bool ShouldTrackForDisposal { get; }
+            bool TryMarkTrackedForDisposal();
         }
         
         private interface IFactory<T> : IFactory
