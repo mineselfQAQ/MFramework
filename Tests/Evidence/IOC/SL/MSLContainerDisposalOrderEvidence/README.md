@@ -87,3 +87,33 @@ But was:  True
 释放记录：B.Create -> A.Create -> A.Dispose(BDisposed=False) -> B.Dispose
 Test run completed. Exiting with code 0 (Ok). Run completed.
 ```
+
+## 第二阶段：惰性解析下的依赖图与显式晚绑定依赖
+
+原有的逆创建顺序可以覆盖“工厂创建期间解析依赖”的常规路径，但无法表达以下正常的 Service Locator 使用场景：
+
+```text
+先 Resolve<B>()，再 Resolve<A>()；A 的工厂再次 Resolve<B>() 并复用已缓存的单例 B
+```
+
+因此 `MSLContainer` 增加了两类生命周期依赖记录：
+
+1. 工厂创建期间的嵌套 `Resolve` 自动记录依赖边，例如 `A -> B`。
+2. 实例创建完成后才解析并长期持有的依赖，通过 `RegisterDependency<A, B>()` 显式声明。
+
+容器只将容器拥有的单例工厂纳入依赖图；`RegisterFactory` 和调用方拥有的实例不参与容器释放。释放时以依赖关系为硬约束，对无依赖节点继续使用逆创建顺序作为稳定次序；循环依赖在解析或声明时直接抛出异常。
+
+第二阶段验证源代码、脱敏后的 Unity Test Runner 结果和日志位于 [AfterFix/DependencyGraph](./AfterFix/DependencyGraph/)：
+
+- [测试源代码](./AfterFix/DependencyGraph/MSLContainerDependencyGraphTests.cs)
+- [NUnit XML 结果](./AfterFix/DependencyGraph/test-results.xml)
+- [Unity 脱敏日志](./AfterFix/DependencyGraph/unity-test.log)
+
+验证覆盖：
+
+- 先解析 B、再解析 A 时复用同一个单例，并按 `A -> B` 释放；
+- A -> B -> C 的嵌套依赖链；
+- 创建完成后的晚绑定依赖通过 `RegisterDependency<LateConsumer, Dependency>()` 保证释放顺序；
+- 工厂循环依赖被拒绝。
+
+验证环境：Unity `6000.0.61f1`、Unity Test Framework `1.6.0`、EditMode，`4 Passed`，Unity 进程退出码 `0`。

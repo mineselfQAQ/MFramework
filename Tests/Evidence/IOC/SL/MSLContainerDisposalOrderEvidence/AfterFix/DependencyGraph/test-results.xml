@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="4" result="Passed" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-08 16:43:07Z" end-time="2026-10-08 16:43:07Z" duration="0.0521848">
+  <test-suite type="TestSuite" id="1000" name="MFramework" fullname="MFramework" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-10-08 16:43:07Z" end-time="2026-10-08 16:43:07Z" duration="0.052185" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1011" name="MSLContainerDependencyTests.dll" fullname="REDACTED_PATH/Library/ScriptAssemblies/MSLContainerDependencyTests.dll" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-10-08 16:43:07Z" end-time="2026-10-08 16:43:07Z" duration="0.044674" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="24948" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1012" name="MFramework" fullname="MFramework" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-10-08 16:43:07Z" end-time="2026-10-08 16:43:07Z" duration="0.043922" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1013" name="Tests" fullname="MFramework.Tests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-10-08 16:43:07Z" end-time="2026-10-08 16:43:07Z" duration="0.043538" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1014" name="ServiceLocator" fullname="MFramework.Tests.ServiceLocator" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-10-08 16:43:07Z" end-time="2026-10-08 16:43:07Z" duration="0.043251" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1001" name="MSLContainerDependencyGraphTests" fullname="MFramework.Tests.ServiceLocator.MSLContainerDependencyGraphTests" classname="MFramework.Tests.ServiceLocator.MSLContainerDependencyGraphTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-10-08 16:43:07Z" end-time="2026-10-08 16:43:07Z" duration="0.042205" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1003" name="Dispose_UsesDependencyGraph_ForNestedChain" fullname="MFramework.Tests.ServiceLocator.MSLContainerDependencyGraphTests.Dispose_UsesDependencyGraph_ForNestedChain" methodname="Dispose_UsesDependencyGraph_ForNestedChain" classname="MFramework.Tests.ServiceLocator.MSLContainerDependencyGraphTests" runstate="Runnable" seed="2006896612" result="Passed" start-time="2026-10-08 16:43:07Z" end-time="2026-10-08 16:43:07Z" duration="0.021759" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1002" name="Dispose_UsesDependencyGraph_WhenDependencyWasResolvedFirst" fullname="MFramework.Tests.ServiceLocator.MSLContainerDependencyGraphTests.Dispose_UsesDependencyGraph_WhenDependencyWasResolvedFirst" methodname="Dispose_UsesDependencyGraph_WhenDependencyWasResolvedFirst" classname="MFramework.Tests.ServiceLocator.MSLContainerDependencyGraphTests" runstate="Runnable" seed="588925411" result="Passed" start-time="2026-10-08 16:43:07Z" end-time="2026-10-08 16:43:07Z" duration="0.001375" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1004" name="Dispose_UsesExplicitDependency_ForLateResolve" fullname="MFramework.Tests.ServiceLocator.MSLContainerDependencyGraphTests.Dispose_UsesExplicitDependency_ForLateResolve" methodname="Dispose_UsesExplicitDependency_ForLateResolve" classname="MFramework.Tests.ServiceLocator.MSLContainerDependencyGraphTests" runstate="Runnable" seed="2140558766" result="Passed" start-time="2026-10-08 16:43:07Z" end-time="2026-10-08 16:43:07Z" duration="0.000682" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1005" name="Resolve_RejectsCircularFactoryDependency" fullname="MFramework.Tests.ServiceLocator.MSLContainerDependencyGraphTests.Resolve_RejectsCircularFactoryDependency" methodname="Resolve_RejectsCircularFactoryDependency" classname="MFramework.Tests.ServiceLocator.MSLContainerDependencyGraphTests" runstate="Runnable" seed="351079085" result="Passed" start-time="2026-10-08 16:43:07Z" end-time="2026-10-08 16:43:07Z" duration="0.005133" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: REDACTED_PATH/TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
